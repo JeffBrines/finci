@@ -1,0 +1,7 @@
+- id: finci-run
+  name: Financial CI model verification
+  description: Run approved Financial CI test suites whenever .xlsx financial models change.
+  entry: finci run
+  language: python
+  files: '\.xlsx$'
+  pass_filenames: true

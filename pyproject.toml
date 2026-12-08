@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "finci"
+version = "0.1.0"
+description = "Financial CI: deterministic, human-approved test suites and semantic diffs for financial models (.xlsx)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Jeff Brines" }]
+keywords = ["finance", "excel", "testing", "ci", "fpa", "lbo", "spreadsheet-audit", "modeling"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = [
+    "openpyxl>=3.1",
+    "pydantic>=2.5",
+    "pyyaml>=6.0",
+    "click>=8.1",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+recalc = [
+    "formulas>=1.2",
+]
+dev = [
+    "pytest>=8.0",
+    "formulas>=1.2",
+    "build>=1.2",
+]
+
+[project.scripts]
+finci = "finci.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/JeffBrines/finci"
+Repository = "https://github.com/JeffBrines/finci"
+Issues = "https://github.com/JeffBrines/finci/issues"
+
+[tool.setuptools.packages.find]
+include = ["finci*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = [
+    "ignore::SyntaxWarning:formulas",
+]

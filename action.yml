@@ -1,0 +1,71 @@
+name: "Financial CI"
+description: "Run deterministic, human-approved test suites and semantic diffs against .xlsx financial models."
+inputs:
+  model:
+    description: "Path to the .xlsx financial model to verify"
+    required: true
+  suite:
+    description: "Path to the YAML test suite (optional if auto-discovered in tests/)"
+    required: false
+    default: ""
+  previous-model:
+    description: "Optional path to previous model version for semantic diff"
+    required: false
+    default: ""
+  engine:
+    description: "Calculation engine: auto, cached, formulas, or libreoffice"
+    required: false
+    default: "auto"
+  recalc:
+    description: "Force independent recalculation of baseline checks (true/false)"
+    required: false
+    default: "false"
+  html-report:
+    description: "Path to save self-contained HTML report artifact"
+    required: false
+    default: "finci-report.html"
+  json-report:
+    description: "Path to save JSON verdict artifact"
+    required: false
+    default: "finci-report.json"
+  python-version:
+    description: "Python version to use"
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install finci
+      shell: bash
+      run: python -m pip install "${{ github.action_path }}[recalc]"
+
+    - name: Run Financial CI
+      shell: bash
+      run: |
+        SUITE_ARG=""
+        if [ -n "${{ inputs.suite }}" ]; then
+          SUITE_ARG="--suite ${{ inputs.suite }}"
+        fi
+        RECALC_ARG=""
+        if [ "${{ inputs.recalc }}" = "true" ]; then
+          RECALC_ARG="--recalc"
+        fi
+        if [ -n "${{ inputs.previous-model }}" ]; then
+          finci diff "${{ inputs.previous-model }}" "${{ inputs.model }}" \
+            $SUITE_ARG $RECALC_ARG \
+            --engine "${{ inputs.engine }}" \
+            --html-out "${{ inputs.html-report }}" \
+            --json-out "${{ inputs.json-report }}"
+        else
+          finci run "${{ inputs.model }}" \
+            $SUITE_ARG $RECALC_ARG \
+            --engine "${{ inputs.engine }}" \
+            --html-out "${{ inputs.html-report }}" \
+            --json-out "${{ inputs.json-report }}"
+        fi

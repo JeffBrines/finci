@@ -1,0 +1,155 @@
+version: 1
+model: ../operating_model_v1.xlsx
+name: Operating Model Core Suite
+
+tests:
+  - id: bs-balances
+    title: Balance sheet balances in every period
+    kind: identity
+    assert: total_assets == total_liabilities + total_equity
+    for_each: period
+    tolerance: 1.00
+    severity: critical
+    reason: Fundamental accounting identity — assets must equal liabilities plus equity.
+    origin: ai_proposed
+    approved_by: jbrines
+    approved_on: 2026-12-08
+
+  - id: cash-ties
+    title: Cash flow ending cash equals balance sheet cash
+    kind: tie_out
+    assert: cf_ending_cash == bs_cash
+    for_each: period
+    tolerance: 1.00
+    severity: critical
+    reason: Cash flow statement ending cash must reconcile to balance sheet cash in every year.
+    origin: ai_proposed
+    approved_by: jbrines
+    approved_on: 2026-12-08
+
+  - id: fy25-revenue-reconciles
+    title: FY2025 revenue matches audited financials
+    kind: source_reconciliation
+    target: revenue
+    period: FY2025
+    expected: 10000000.0
+    tolerance: 1.00
+    severity: critical
+    source_note: Audited FY2025 Financial Statements
+    origin: human
+    approved_by: jbrines
+    approved_on: 2026-12-08
+
+  - id: leverage-within-covenant
+    title: Net leverage stays at or below 6.0x in every period
+    kind: bounds
+    target: net_leverage
+    min: -5.0
+    max: 6.0
+    for_each: period
+    tolerance: 0.01
+    severity: high
+    reason: Credit agreement maximum net leverage covenant.
+    origin: human
+    approved_by: jbrines
+    approved_on: 2026-12-08
+
+  - id: gross-margin-sane
+    title: Gross margin remains between 0% and 100%
+    kind: bounds
+    assert: 0.0 <= gross_profit / revenue <= 1.0
+    for_each: period
+    tolerance: 0.0001
+    severity: medium
+    origin: ai_proposed
+    approved_by: jbrines
+    approved_on: 2026-12-08
+
+  - id: growth-down-irr-down
+    title: Lower revenue growth never raises equity IRR
+    kind: sensitivity
+    vary:
+      input: revenue_growth
+      from: 0.08
+      to: 0.03
+    expect:
+      output: equity_irr
+      direction: down
+    tolerance: 0.00001
+    severity: critical
+    reason: Sanity-check directional wiring from top-line growth to sponsor returns.
+    origin: ai_proposed
+    approved_by: jbrines
+    approved_on: 2026-12-08
+
+  - id: downside-covenant-headroom
+    title: At 3% revenue growth, covenant headroom stays positive in every year
+    kind: scenario
+    overrides:
+      revenue_growth: 0.03
+    assert: covenant_headroom > 0
+    for_each: period
+    tolerance: 0.01
+    severity: high
+    reason: Downside stress test ensuring credit covenant cushion remains positive.
+    origin: human
+    approved_by: jbrines
+    approved_on: 2026-12-08
+
+  - id: no-embedded-hardcodes
+    title: No embedded magic numbers inside projection formulas
+    kind: structural
+    check: no_hardcodes_in_formulas
+    severity: high
+    origin: human
+    approved_by: jbrines
+    approved_on: 2026-12-08
+
+bindings:
+  revenue:
+    ref: "IS!C4:G4"
+    sheet: IS
+    row_label: Revenue
+    cols: "C:G"
+  gross_profit:
+    ref: "IS!C6:G6"
+    sheet: IS
+    row_label: Gross Profit
+    cols: "C:G"
+  total_assets:
+    ref: "BS!C6:G6"
+    sheet: BS
+    row_label: Total Assets
+    cols: "C:G"
+  total_liabilities:
+    ref: "BS!C8:G8"
+    sheet: BS
+    row_label: Total Liabilities
+    cols: "C:G"
+  total_equity:
+    ref: "BS!C11:G11"
+    sheet: BS
+    row_label: Total Equity
+    cols: "C:G"
+  bs_cash:
+    ref: "BS!C4:G4"
+    sheet: BS
+    row_label: Cash
+    cols: "C:G"
+  cf_ending_cash:
+    ref: "CF!C12:G12"
+    sheet: CF
+    row_label: Ending Cash
+    cols: "C:G"
+  net_leverage:
+    ref: "Debt!C8:G8"
+    sheet: Debt
+    row_label: Net Leverage
+    cols: "C:G"
+  covenant_headroom:
+    ref: "Debt!C9:G9"
+    sheet: Debt
+    row_label: Covenant Headroom
+    cols: "C:G"
+  revenue_growth: "Inputs!C4"
+  equity_irr: "Returns!C9"
